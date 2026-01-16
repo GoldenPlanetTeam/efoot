@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFootball Goals Gallery ⚽</title>
+
+<style>
+body{margin:0;background:#0b0f1a;color:white;font-family:Arial;padding:20px}
+h1{text-align:center}
+#gallery{margin-top:25px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:#111831;border-radius:14px;overflow:hidden;cursor:pointer;transition:.3s;outline:2px solid transparent}
+.card:hover{transform:scale(1.05)}
+.card.active{outline:2px solid #1f6aff}
+.card video{width:100%;height:170px;object-fit:cover}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;justify-content:center;align-items:center}
+#modal video{width:80%;max-width:900px;border-radius:12px}
+#close{position:absolute;top:20px;right:25px;font-size:30px;cursor:pointer}
+</style>
+</head>
+
+<body>
+
+<h1>⚽ My EFootball Goals</h1>
+
+<div id="gallery"></div>
+
+<div id="modal">
+  <span id="close">✖</span>
+  <video id="player" controls autoplay></video>
+</div>
+
+<script>
+const gallery = document.getElementById("gallery");
+const modal = document.getElementById("modal");
+const player = document.getElementById("player");
+const close = document.getElementById("close");
+
+let videos = [];
+let currentIndex = 0;
+let selectedCard = 0;
+
+/* Load videos from Netlify Function */
+fetch("/.netlify/functions/videos")
+  .then(res => res.json())
+  .then(list => {
+    videos = list.map(v => "videos/" + v);
+
+    videos.forEach((url, i) => {
+      const card = document.createElement("div");
+      card.className = "card";
+      if(i === 0) card.classList.add("active");
+
+      card.innerHTML = `<video src="${url}" muted></video>`;
+      card.onclick = () => openVideo(i);
+      gallery.appendChild(card);
+    });
+  });
+
+function openVideo(i){
+  currentIndex = i;
+  modal.style.display = "flex";
+  player.src = videos[i];
+  player.play();
+}
+
+close.onclick = closeModal;
+
+function closeModal(){
+  modal.style.display = "none";
+  player.pause();
+}
+
+/* 🎮 Keyboard Controls */
+document.addEventListener("keydown", e => {
+
+  if(modal.style.display === "flex"){
+    if(e.key === "Escape") closeModal();
+
+    if(e.key === "ArrowRight"){
+      currentIndex = (currentIndex + 1) % videos.length;
+      openVideo(currentIndex);
+    }
+
+    if(e.key === "ArrowLeft"){
+      currentIndex = (currentIndex - 1 + videos.length) % videos.length;
+      openVideo(currentIndex);
+    }
+  }
+  else{
+    const cards = document.querySelectorAll(".card");
+    if(!cards.length) return;
+
+    const cols = Math.floor(gallery.offsetWidth / 220);
+
+    cards[selectedCard].classList.remove("active");
+
+    if(e.key === "ArrowRight") selectedCard++;
+    if(e.key === "ArrowLeft") selectedCard--;
+    if(e.key === "ArrowDown") selectedCard += cols;
+    if(e.key === "ArrowUp") selectedCard -= cols;
+
+    selectedCard = Math.max(0, Math.min(selectedCard, cards.length - 1));
+    cards[selectedCard].classList.add("active");
+    cards[selectedCard].scrollIntoView({behavior:"smooth", block:"center"});
+
+    if(e.key === "Enter" || e.key === " ") openVideo(selectedCard);
+  }
+});
+</script>
+
+</body>
+</html>
